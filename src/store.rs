@@ -127,6 +127,10 @@ impl PortRangeInfo {
         }
     }
 
+    #[allow(
+        clippy::needless_bool,
+        reason = "intentional early-return-with-default pattern"
+    )]
     /// Check if the description contains the search term.
     ///
     /// This match is case-insensitive.
