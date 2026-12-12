@@ -13,7 +13,10 @@ use scraper::{node::Element, CaseSensitivity, ElementRef, Html, Node, Selector};
 use serde::Serialize;
 use serde_with::{serde_as, DisplayFromStr};
 
-use crate::store::{PortDatabase, PortRangeInfo, PortType};
+use crate::{
+    consts::ORIGIN_BASE_URL,
+    store::{PortDatabase, PortRangeInfo, PortType},
+};
 
 /// Parse the Wikipedia port list page from its HTML source.
 pub fn parse_page(html_str: &str) -> color_eyre::Result<PortDatabase> {
@@ -332,7 +335,7 @@ impl RichTextSpan {
                     // links
                     Node::Element(el) if el.name() == "a" => {
                         let text = get_text_from_node(&node, false);
-                        let link = get_link_from_element(el)?;
+                        let link = get_link_from_element_normalised(el)?;
 
                         let span = if el.has_class("new", Cased) {
                             Span::SiteLinkNonExistent { text, link }
@@ -359,7 +362,7 @@ impl RichTextSpan {
                             else {
                                 bail!("Encountered an annotation without a link");
                             };
-                            let link = get_link_from_element(link_el)?;
+                            let link = get_link_from_element_normalised(link_el)?;
                             break 'el vec![Span::Annotation { text, link }];
                         }
 
@@ -373,7 +376,7 @@ impl RichTextSpan {
                                 }) else {
                                     bail!("Encountered a reference without a link");
                                 };
-                                let ref_id = get_link_from_element(link_el)?
+                                let ref_id = get_link_from_element_normalised(link_el)?
                                     .trim_start_matches('#')
                                     .into();
                                 break 'el vec![Span::Reference { number, ref_id }];
@@ -388,7 +391,7 @@ impl RichTextSpan {
                                 }) else {
                                     bail!("Encountered a note without a link");
                                 };
-                                let note_id = get_link_from_element(link_el)?
+                                let note_id = get_link_from_element_normalised(link_el)?
                                     .trim_start_matches('#')
                                     .into();
                                 break 'el vec![Span::Note { number, note_id }];
@@ -494,14 +497,23 @@ where
 }
 
 /// Utility function to get a link from an `a` element.
-fn get_link_from_element(el: &Element) -> color_eyre::Result<String> {
+///
+/// Normalise by appending [`ORIGIN_BASE_URL`] if missing origin.
+fn get_link_from_element_normalised(el: &Element) -> color_eyre::Result<String> {
     // sanity check
     if el.name() != "a" {
         bail!("A link should be an `a` element");
     }
 
-    let link = el
+    let link_raw = el
         .attr("href")
         .ok_or_eyre("Element has no `href` attribute")?;
-    Ok(link.into())
+
+    let link = if link_raw.starts_with('/') {
+        format!("{ORIGIN_BASE_URL}{link_raw}")
+    } else {
+        link_raw.to_owned()
+    };
+
+    Ok(link)
 }

@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::{
     cli::PortSelection,
-    consts::{ORIGIN_BASE_URL, PAGE_URL},
+    consts::PAGE_URL,
     parse::RichTextSpan,
     store::{PortCategory, PortRangeInfo, PortType},
 };
@@ -286,39 +286,36 @@ impl<'a> PortUseCase<'a> {
                     description.push_str(&format!("`{text}`"));
                 }
                 Span::SiteLink { text, link } => {
-                    let url = format!("{ORIGIN_BASE_URL}{link}");
                     if let Some(idx) = show_links.as_mut() {
                         let tag = format!("[{idx}]");
                         *idx += 1;
                         description
-                            .push_str(&hyperlink!(format!("{text}{tag}"), Cyan, &url).to_string());
-                        links.push((color!(tag, Cyan).to_string(), url));
+                            .push_str(&hyperlink!(format!("{text}{tag}"), Cyan, link).to_string());
+                        links.push((color!(tag, Cyan).to_string(), link.to_owned()));
                     } else {
-                        description.push_str(&hyperlink!(text, Cyan, &url).to_string());
+                        description.push_str(&hyperlink!(text, Cyan, link).to_string());
                     }
                 }
                 Span::SiteLinkNonExistent { text, link } => {
-                    let url = format!("{ORIGIN_BASE_URL}{link}");
                     if let Some(idx) = show_links.as_mut() {
                         let tag = format!("[{idx}]");
                         *idx += 1;
                         description
-                            .push_str(&hyperlink!(format!("{text}{tag}"), Red, &url).to_string());
-                        links.push((color!(tag, Red).to_string(), url));
+                            .push_str(&hyperlink!(format!("{text}{tag}"), Red, link).to_string());
+                        links.push((color!(tag, Red).to_string(), link.to_owned()));
                     } else {
-                        description.push_str(&hyperlink!(text, Red, &url).to_string());
+                        description.push_str(&hyperlink!(text, Red, link).to_string());
                     }
                 }
                 Span::ExternalLink { text, link } => {
-                    let url = link.to_owned();
                     if let Some(idx) = show_links.as_mut() {
                         let tag = format!("[{idx}]");
                         *idx += 1;
                         description
-                            .push_str(&hyperlink!(format!("{text}{tag}"), Cyan, &url).to_string());
-                        links.push((color!(tag, Cyan).to_string(), url));
+                            .push_str(&hyperlink!(format!("{text}{tag}"), Cyan, link).to_string());
+                        links.push((color!(tag, Cyan).to_string(), link.to_owned()));
                     } else {
-                        description.push_str(&hyperlink!(text, Cyan, &url).to_string());
+                        description.push_str(&hyperlink!(text, Cyan, link).to_string());
                     }
                 }
                 Span::Note { number, note_id } => {
@@ -339,11 +336,10 @@ impl<'a> PortUseCase<'a> {
                 }
                 Span::Annotation { text, link } => {
                     if show_notes_and_references {
-                        let url = format!("{ORIGIN_BASE_URL}{link}");
                         // currently annotation text already contains delimiting brackets
                         let tag = text.clone();
-                        description.push_str(&hyperlink!(tag, Yellow, &url).to_string());
-                        notes_and_refs.push((color!(tag, Yellow).to_string(), url));
+                        description.push_str(&hyperlink!(tag, Yellow, link).to_string());
+                        notes_and_refs.push((color!(tag, Yellow).to_string(), link.to_owned()));
                     }
                 }
                 Span::Subscript { text } => {
