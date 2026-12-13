@@ -9,7 +9,7 @@ keywords = ["cli", "tool", "lookup", "port"]
 license = "AGPL-3.0-or-later"
 name = "what-the-port"
 rust-version = "1.88.0"
-version = "0.5.7"
+version = "0.5.8"
 
 [[bin]]
 name = "wtp"
